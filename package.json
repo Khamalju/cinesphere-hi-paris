@@ -1,0 +1,24 @@
+{
+  "name": "cinesphere",
+  "version": "1.0.0",
+  "description": "CineSphere - Plateforme de Visualisation de la Base de Données de Films (Challenge Hi! PARIS)",
+  "main": "index.html",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^8.1.0"
+  },
+  "keywords": [
+    "cinesphere",
+    "movies",
+    "visualization",
+    "dashboard",
+    "data-analytics",
+    "challenge"
+  ],
+  "author": "Antigravity Pair Programmer",
+  "license": "MIT"
+}

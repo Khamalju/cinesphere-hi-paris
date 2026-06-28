@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineSphere - Visualisation de la Base de Données de Films</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+    <!-- PapaParse for CSV parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="app-sidebar">
+            <div class="brand">
+                <div class="brand-logo">
+                    <img src="images/logo/logo_with_name.png" alt="CineSphere" class="brand-logo-img">
+                </div>
+                <button id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Réduire la barre latérale" aria-expanded="true">
+                    <i data-lucide="chevron-left" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Navigation principale">
+                <button class="nav-btn active" data-tab="explorer" aria-label="Onglet Explorateur de films">
+                    <i data-lucide="compass" aria-hidden="true"></i>
+                    <span>Explorateur</span>
+                </button>
+                <button class="nav-btn" data-tab="dashboard" aria-label="Onglet Tableau de Bord analytique">
+                    <i data-lucide="layout-dashboard" aria-hidden="true"></i>
+                    <span>Tableau de Bord</span>
+                </button>
+                <button id="theme-toggle" class="nav-btn theme-toggle-btn-sidebar" aria-label="Basculer vers le mode clair" title="Changer de thème">
+                    <i data-lucide="sun" class="sun-icon" aria-hidden="true"></i>
+                    <i data-lucide="moon" class="moon-icon" style="display: none;" aria-hidden="true"></i>
+                    <span>Mode Sombre</span>
+                </button>
+            </nav>
+
+
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="main-header">
+                <div class="header-left">
+                    <img src="images/logo/logo_without_name.png" alt="" class="header-logo-img" aria-hidden="true">
+                    <div class="header-title-container">
+                        <h2 id="page-title">Explorateur de Films <span class="title-brand-badge">CineSphere</span></h2>
+                        <p class="text-secondary" id="page-subtitle">Moteur de recherche multicritères et fiches détaillées des films</p>
+                    </div>
+                </div>
+                
+                <!-- Centered Search Input in the Header -->
+                <div class="header-search-container">
+                    <div class="search-box" role="search">
+                        <label for="global-search" class="sr-only">Rechercher un film</label>
+                        <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+                        <input type="text" id="global-search" placeholder="Rechercher un film, genre, description..." aria-label="Rechercher dans le catalogue">
+                        <button id="clear-search" class="clear-btn" style="display: none;" aria-label="Effacer la recherche">
+                            <i data-lucide="x" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="header-right">
+                    <!-- Top Navigation Dropdown Menu -->
+                    <div class="user-menu-container">
+                        <button id="user-menu-btn" class="user-menu-btn" aria-haspopup="true" aria-expanded="false" aria-label="Menu CineSphere">
+                            <i data-lucide="menu" class="menu-icon" aria-hidden="true"></i>
+                            <span>Menu</span>
+                            <i data-lucide="chevron-down" class="chevron-icon" aria-hidden="true"></i>
+                        </button>
+                        <div id="user-dropdown" class="user-dropdown-menu" role="menu">
+                            <button class="dropdown-item" role="menuitem" id="menu-export-csv">
+                                <i data-lucide="download" aria-hidden="true"></i>
+                                <span>Exporter la sélection (CSV)</span>
+                            </button>
+                            <button class="dropdown-item" role="menuitem" id="menu-reset-all">
+                                <i data-lucide="refresh-cw" aria-hidden="true"></i>
+                                <span>Réinitialiser les filtres</span>
+                            </button>
+                            <div class="dropdown-divider"></div>
+                            <button class="dropdown-item" role="menuitem" id="menu-about">
+                                <i data-lucide="info" aria-hidden="true"></i>
+                                <span>À propos de CineSphere</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Loading Spinner Overlay -->
+            <div id="loading-overlay" class="loading-overlay">
+                <div class="spinner-container">
+                    <div class="spinner"></div>
+                    <p>Chargement et analyse de 9 837 films...</p>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="content-body">
+                <!-- ================= TAB: DASHBOARD ================= -->
+                <section id="tab-dashboard" class="tab-content" aria-labelledby="page-title">
+                    <!-- Hero Carousel for Recent Movies -->
+                    <div class="hero-carousel" id="hero-carousel">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <!-- KPI Cards Grid -->
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon-wrapper kpi-primary">
+                                <i data-lucide="film"></i>
+                            </div>
+                            <div class="kpi-data">
+                                <h3 id="kpi-total-movies">-</h3>
+                                <span class="kpi-label">Films au total</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon-wrapper kpi-success">
+                                <i data-lucide="star"></i>
+                            </div>
+                            <div class="kpi-data">
+                                <h3 id="kpi-avg-rating">-</h3>
+                                <span class="kpi-label">Note moyenne</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon-wrapper kpi-warning">
+                                <i data-lucide="trending-up"></i>
+                            </div>
+                            <div class="kpi-data">
+                                <h3 id="kpi-avg-popularity">-</h3>
+                                <span class="kpi-label">Popularité moyenne</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon-wrapper kpi-info">
+                                <i data-lucide="languages"></i>
+                            </div>
+                            <div class="kpi-data">
+                                <h3 id="kpi-main-lang">-</h3>
+                                <span class="kpi-label">Langue dominante</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Grid -->
+                    <div class="charts-grid">
+                        <div class="chart-card large-chart">
+                            <div class="chart-header">
+                                <div>
+                                    <h4>Répartition et Popularité par Genre</h4>
+                                    <p class="text-secondary">Nombre de films et popularité moyenne des principaux genres</p>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="chart-genres"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h4>Distribution des Notes</h4>
+                                    <p class="text-secondary">Nombre de films par tranche de note (0-10)</p>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="chart-ratings"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h4>Évolution des Sorties</h4>
+                                    <p class="text-secondary">Volume annuel des sorties cinématographiques</p>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="chart-years"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card large-chart">
+                            <div class="chart-header">
+                                <div>
+                                    <h4>Popularité vs Note Moyenne</h4>
+                                    <p class="text-secondary">Corrélation entre l'appréciation du public et le score de popularité</p>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="chart-correlation"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= TAB: EXPLORER ================= -->
+                <section id="tab-explorer" class="tab-content active" aria-labelledby="page-title">
+                    <!-- Explorer Hero Carousel (Top Rated) -->
+                    <div class="explorer-carousel" id="explorer-carousel">
+                        <!-- Populated by JS -->
+                    </div>
+
+
+
+                    <div class="explorer-layout">
+                        <!-- Filters Sidebar -->
+                        <aside class="filters-sidebar">
+                            <div class="filter-section-header">
+                                <h3>Filtres de recherche</h3>
+                                <button id="reset-filters" class="btn-text">Réinitialiser</button>
+                            </div>
+
+                            <!-- Genre Filter -->
+                            <div class="filter-group">
+                                <label class="filter-label">Genres</label>
+                                <div class="genres-select-container" id="genres-filter-list">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+
+                            <!-- Release Year Filter -->
+                            <div class="filter-group">
+                                <label class="filter-label">Année de sortie</label>
+                                <div class="range-inputs">
+                                    <span id="year-range-label">1902 - 2024</span>
+                                </div>
+                                <div class="dual-range-container">
+                                    <input type="range" id="filter-year-min" min="1902" max="2024" value="1902" class="range-slider">
+                                    <input type="range" id="filter-year-max" min="1902" max="2024" value="2024" class="range-slider">
+                                </div>
+                            </div>
+
+                            <!-- Rating Filter -->
+                            <div class="filter-group">
+                                <label class="filter-label">Note moyenne minimale</label>
+                                <div class="range-inputs">
+                                    <span id="rating-label">0.0</span>
+                                </div>
+                                <input type="range" id="filter-rating-min" min="0" max="10" step="0.5" value="0" class="range-slider">
+                            </div>
+
+                            <!-- Language Filter -->
+                            <div class="filter-group">
+                                <label class="filter-label">Langue originale</label>
+                                <select id="filter-language" class="form-select">
+                                    <option value="all">Toutes les langues</option>
+                                    <!-- Populated by JS -->
+                                </select>
+                            </div>
+
+                            <!-- Sort -->
+                            <div class="filter-group">
+                                <label class="filter-label">Trier par</label>
+                                <div class="sort-controls">
+                                    <select id="sort-key" class="form-select">
+                                        <option value="Popularity">Popularité</option>
+                                        <option value="Vote_Average">Note moyenne</option>
+                                        <option value="Release_Date">Date de sortie</option>
+                                        <option value="Title">Titre</option>
+                                    </select>
+                                    <select id="sort-order" class="form-select sort-order-select">
+                                        <option value="desc">Décroissant</option>
+                                        <option value="asc">Croissant</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </aside>
+
+                        <!-- Explorer Main Content -->
+                        <div class="explorer-results">
+                            <!-- Results Header -->
+                            <div class="results-header">
+                                <div class="results-count">
+                                    <span id="filtered-count">0</span> films trouvés sur <span id="total-count">0</span>
+                                </div>
+                                <div class="view-options">
+                                    <button class="view-btn active" id="view-grid-btn" title="Grille">
+                                        <i data-lucide="grid"></i>
+                                    </button>
+                                    <button class="view-btn" id="view-list-btn" title="Liste">
+                                        <i data-lucide="list"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Movies View (Grid/List) -->
+                            <div id="movies-container" class="movies-grid">
+                                <!-- Cards populated by JS -->
+                            </div>
+
+                            <!-- Pagination -->
+                            <div class="pagination-container">
+                                <button id="pagination-prev" class="btn btn-secondary">
+                                    <i data-lucide="chevron-left"></i> Précédent
+                                </button>
+                                <span id="pagination-info" class="pagination-info">Page 1 de 1</span>
+                                <button id="pagination-next" class="btn btn-secondary">
+                                    Suivant <i data-lucide="chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- ================= MOVIE DETAIL MODAL ================= -->
+    <div id="movie-modal" class="modal">
+        <div class="modal-backdrop" id="modal-backdrop"></div>
+        <div class="modal-content">
+            <button class="modal-close" id="modal-close-btn">
+                <i data-lucide="x"></i>
+            </button>
+            <div class="modal-body-container" id="modal-body-content">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Javascript -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>
